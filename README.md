@@ -4,7 +4,7 @@ Financial Intelligence &amp; Risk Analytics Platform
 
 - ✅ Duplicate invoice detection: exact copies, name variants, small amount differences, late resends
 - ✅ Tested on synthetic data with known duplicates (5 random seeds)
-- 🚧 Risk scoring: planned (high priority within 7 days, medium priority 8 to 21 days)
+- ✅ Risk scoring: priority levels (high: duplicates within 7 days, medium: 8 to 21 days)
 - ⚠️ Not yet tested on real invoices
 
 ## Results (synthetic data, 21-day window, 5 seeds)
