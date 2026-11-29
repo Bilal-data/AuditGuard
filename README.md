@@ -15,3 +15,9 @@ Financial Intelligence &amp; Risk Analytics Platform
 | False alarms | 21.8 | 14 to 30 |
 
 Human verification is required before any payment decision.
+
+## Next steps
+
+- Test on real invoices (anonymized, never committed with personal data)
+- Compare invoice numbers with Levenshtein distance (catches near-identical numbers like INV-101 vs INV-1O1)
+- Choose the date window from real payment delays instead of synthetic data
