@@ -11,14 +11,9 @@ def load_and_clean(path):
     df["line_total"] = df["Quantity"] * df["UnitPrice"]
 
     invoices = (
-        df.groupby(["InvoiceNo", "CustomerID", "InvoiceDate"], as_index=False)["line_total"]
-          .sum()
-          .rename(columns={
-              "InvoiceNo": "invoice_id",
-              "CustomerID": "supplier",
-              "InvoiceDate": "invoice_date",
-              "line_total": "amount",
-          })
+        df.groupby(["InvoiceNo", "CustomerID"], as_index=False)
+          .agg(amount=("line_total", "sum"), invoice_date=("InvoiceDate", "min"))
+          .rename(columns={"InvoiceNo": "invoice_id", "CustomerID": "supplier"})
     )
     invoices["supplier"] = invoices["supplier"].astype(int).astype(str)
     invoices["amount"] = invoices["amount"].round(2)
