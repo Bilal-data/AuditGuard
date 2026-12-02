@@ -25,6 +25,13 @@ Financial Intelligence & Risk Analytics Platform
 
 Human verification is required before any payment decision.
 
+## Real data exploration (Online Retail, sales data, 18,566 invoices)
+
+- Flagged 337 invoices as suspicious (184 high priority, 153 medium).
+- No labels, so precision cannot be measured.
+- Same customer, same basket, within 1 hour: 25% have a quick cancellation (7 of 28 pairs), vs 2.4% for pairs 30 to 60 days apart and 0.9% for random invoices.
+- Limits: this is sales data, not accounts payable. Repeat orders are normal, so flags mean "suspicious", not "duplicate". A quick cancellation may be a correction, not a duplicate. The sample of close pairs is small.
+
 ## Next steps
 
 - Test on real invoices (anonymized, never committed with personal data)
