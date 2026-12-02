@@ -25,7 +25,7 @@ Financial Intelligence & Risk Analytics Platform
 
 Human verification is required before any payment decision.
 
-## Real data exploration (Online Retail, sales data, 18,566 invoices)
+## Real data exploration (Online Retail, sales data, 18,536 invoices)
 
 - Flagged 337 invoices as suspicious (184 high priority, 153 medium).
 - No labels, so precision cannot be measured.
