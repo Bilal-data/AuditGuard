@@ -31,6 +31,8 @@ Human verification is required before any payment decision.
 - No labels, so precision cannot be measured.
 - Same customer, same basket, within 1 hour: 25% have a quick cancellation (7 of 28 pairs), vs 2.4% for pairs 30 to 60 days apart and 0.9% for random invoices.
 - Limits: this is sales data, not accounts payable. Repeat orders are normal, so flags mean "suspicious", not "duplicate". A quick cancellation may be a correction, not a duplicate. The sample of close pairs is small.
+- Pipeline quality checks (automated): 0 missing values, 0 duplicate invoice IDs, 0 dates outside Dec 2010 to Dec 2011, 4,339 customers.
+- 4 invoices have a zero amount. They are kept, not removed, since they may be free items or pricing errors.
 
 ## Next steps
 
