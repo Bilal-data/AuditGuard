@@ -21,12 +21,33 @@ def load_and_clean(path):
     return invoices
 
 
+def quality_check(invoices):
+    report = {
+        "rows": len(invoices),
+        "missing_values": int(invoices.isna().sum().sum()),
+        "duplicate_invoice_ids": int(invoices["invoice_id"].duplicated().sum()),
+        "zero_or_negative_amounts": int((invoices["amount"] <= 0).sum()),
+        "dates_out_of_range": int(
+            ((invoices["invoice_date"] < "2010-12-01") | (invoices["invoice_date"] > "2011-12-31")).sum()
+        ),
+        "customers": int(invoices["supplier"].nunique()),
+    }
+    report["passed"] = (
+        report["missing_values"] == 0
+        and report["duplicate_invoice_ids"] == 0
+        and report["dates_out_of_range"] == 0
+    )
+    return report
+
+
 def run(path, out_csv="flagged_invoices.csv"):
     invoices = load_and_clean(path)
+    quality = quality_check(invoices)
     result = find_duplicates(invoices, date_window_days=21, amount_tolerance=1.0)
     flagged = result[result["duplicate_flag"]].sort_values(["priority", "supplier", "invoice_date"])
     flagged.to_csv(out_csv, index=False)
     return {
+        "quality": quality,
         "total_invoices": len(invoices),
         "flagged": len(flagged),
         "high_priority": int((flagged["priority"] == "عالية").sum()),
