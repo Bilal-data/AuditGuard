@@ -6,10 +6,11 @@ It flags **candidates for human review**. It does not confirm duplicates or frau
 ## Status
 - ✅ Rule-based candidate detection (same supplier, amount within tolerance, date within window)
 - ✅ Priority levels (high: gap of 7 days or less; medium: gap of up to 21 days)
+- ✅ Two-tier labels: **strong** (identical basket within 24 hours) and **weak** (amount and date only)
 - ✅ Tested on synthetic data (5 random seeds)
-- ✅ Run on real sales data (UCI Online Retail): cleaning and quality checks
+- ✅ Run on real sales data (UCI Online Retail): cleaning, quality checks, and tier labels
 - ⚠️ Not tested on real supplier invoices (no labelled data)
-- ⚠️ Two-tier rule (strong/weak) tested in a notebook only, not yet in the pipeline
+- ⚠️ Tier thresholds (24 hours, 21-day window) were chosen on the same data
 
 ## Synthetic data results
 1,100 invoices with 200 planted duplicates, 5 seeds, 21-day window.
@@ -26,10 +27,11 @@ The 21-day window was chosen on this same data, so these numbers are optimistic.
 - Cleaned to 18,536 invoices and 4,339 customers (cancellations, missing customer IDs and quantities ≤ 0 removed).
 - Quality checks passed: 0 missing values, 0 duplicate invoice IDs, 4 zero or negative amounts (kept), dates within range.
 - Pipeline flags **337 invoices**: 184 high priority, 153 medium priority.
+- Of the 337, **65 are strong** (identical basket within 24 hours) and **272 are weak**.
 
-**Exploratory review (notebook, not yet in the pipeline):**
+**Exploratory review (notebook):**
 - Random sample of 20 flagged invoices: 24 partner pairs. 12 pairs have identical products and quantities, and 5 of those are within 2 hours.
-- Strict rule (identical basket within 24 hours): **65 invoices** (19% of flagged). 20 of them belong to one customer, who has 34 invoices and only 3 distinct baskets. The other 45 belong to 20 customers.
+- Strong tier: 65 invoices. 20 of them belong to one customer, who has 34 invoices and only 3 distinct baskets. The other 45 belong to 20 customers.
 - Sensitivity to the time window: 47 (1 h), 62 (6 h), 65 (24 h), 74 (48 h), 86 (7 days). There is no clear break at 24 hours.
 - Cancellation signal (small sample): same customer and same basket within 1 hour, 25% were later cancelled (7 of 28), compared with 2.4% for pairs 30–60 days apart and 0.9% for random pairs.
 
@@ -37,16 +39,16 @@ The 21-day window was chosen on this same data, so these numbers are optimistic.
 - UCI Online Retail is sales data, not supplier invoices. "Duplicate" here means similar orders close in time.
 - There are no labels, so precision on real data cannot be measured.
 - The 21-day window and the 24-hour cutoff were chosen on the same data (risk of overfitting).
+- The strong tier is concentrated: 20 of its 65 invoices come from one customer.
 - The amount tolerance is absolute (±1.0). A relative tolerance would be better.
 - Repeat orders are normal in sales data. A quick cancellation may be a correction, not fraud.
 - Samples are small (20 invoices; 28 pairs for the cancellation signal).
 - The invoice-number similarity check is noisy (3,600+ close pairs) and is not reliable yet.
 
 ## Next steps
-1. Add the two-tier rule to the pipeline (strong: identical basket and gap ≤ 24 h; weak: amount and date only).
-2. Use a relative amount tolerance.
-3. Test on real anonymized supplier invoices, and choose the window from real payment delays.
-4. Check the high-volume customer pattern before drawing conclusions.
+1. Use a relative amount tolerance.
+2. Test on real anonymized supplier invoices, and choose the windows from real payment delays.
+3. Check the high-volume customer pattern before drawing conclusions.
 
 ## Important
 Flagged invoices are candidates for human review, not confirmed duplicates. Human verification is required before any payment decision.
