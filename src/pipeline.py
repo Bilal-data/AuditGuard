@@ -9,10 +9,15 @@ def load_and_clean(path):
     df = df.dropna(subset=["CustomerID"])
     df = df[df["Quantity"] > 0].copy()
     df["line_total"] = df["Quantity"] * df["UnitPrice"]
+    df["item"] = df["StockCode"].astype(str) + ":" + df["Quantity"].astype(str)
 
     invoices = (
         df.groupby(["InvoiceNo", "CustomerID"], as_index=False)
-          .agg(amount=("line_total", "sum"), invoice_date=("InvoiceDate", "min"))
+          .agg(
+              amount=("line_total", "sum"),
+              invoice_date=("InvoiceDate", "min"),
+              basket=("item", lambda s: "|".join(sorted(s))),
+          )
           .rename(columns={"InvoiceNo": "invoice_id", "CustomerID": "supplier"})
     )
     invoices["supplier"] = invoices["supplier"].astype(int).astype(str)
