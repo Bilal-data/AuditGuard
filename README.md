@@ -6,13 +6,14 @@ It flags **candidates for human review**. It does not confirm duplicates or frau
 ## Status
 - ✅ Rule-based candidate detection (same supplier, amount within tolerance, date within window)
 - ✅ Priority levels (high: gap of 7 days or less; medium: gap of up to 21 days)
-- ✅ Two-tier labels: **strong** (identical basket within 24 hours) and **weak** (amount and date only)
+- ✅ Two-tier labels: **strong** (identical basket within 336 hours, 14 days) and **weak** (amount and date only)
 - ✅ Tested on synthetic data (5 random seeds)
+- ✅ Labelled synthetic experiment (2,300 invoices, 480 known duplicates): recall, false alarms and window sweep
 - ✅ Run on real sales data (UCI Online Retail): cleaning, quality checks, tier labels
-- ✅ Sensitivity checks on real data (amount tolerance)
+- ✅ Sensitivity checks on real data (amount tolerance and strong-tier window)
 - ✅ Recall test with planted duplicates on real invoices (answers known by construction)
 - ⚠️ Not tested on real supplier invoices (no labelled data)
-- ⚠️ Thresholds (24 hours, 21-day window, ±1.0 tolerance) were chosen on the same data
+- ⚠️ Thresholds (336-hour strong window, 21-day window, ±1.0 tolerance) were chosen on the same data
 
 ## Synthetic data results
 1,100 invoices with 200 planted duplicates, 5 seeds, 21-day window.
@@ -25,56 +26,88 @@ It flags **candidates for human review**. It does not confirm duplicates or frau
 
 The 21-day window was chosen on this same data, so these numbers are optimistic.
 
+## Labelled synthetic experiment
+A test with known answers, built by us: 2,000 base invoices, with copies of 300 of them.
+- 480 labelled duplicates: 240 originals, and 240 copies in four types: resent within 1–2 days, resent with a changed invoice number within 1–3 days, resent with a +0.5% amount within 1–5 days, and resent 5–15 days later.
+- 60 legitimate repeats (copies 7–20 days later, same basket and amount), labelled as not duplicates.
+
+**Full pipeline** (21-day window, ±1.0 tolerance, both tiers):
+
+| Result | Value |
+|---|---|
+| Duplicates flagged | 411 of 480 (86%) |
+| False alarms | 172 |
+| Precision | 0.705 |
+
+**Strong tier alone, by time window** (same test):
+
+| Window | Duplicates found (of 480) | False alarms | Precision | F1 (computed) |
+|---|---|---|---|---|
+| 24 h | 62 | 0 | 1.000 | 0.23 |
+| 48 h | 184 | 0 | 1.000 | 0.55 |
+| 72 h | 266 | 0 | 1.000 | 0.71 |
+| 168 h | 324 | 0 | 1.000 | 0.81 |
+| 240 h | 358 | 37 | 0.906 | 0.82 |
+| 336 h (current) | 394 | 61 | 0.866 | 0.84 |
+
+What this shows:
+- Below 168 hours there are no false alarms, but this is by design: the legitimate repeats in the test start at 168 hours. The test cannot separate those windows.
+- From 168 to 240 hours: +34 duplicates and +37 false alarms. From 240 to 336 hours: +36 duplicates and +24 false alarms.
+- Late duplicates (5–15 days) and legitimate repeats (7–20 days) have the same basket and amount. Only the time gap separates them, so no rule can remove this trade-off.
+- The 336-hour window was chosen after seeing this test, so its numbers are optimistic. The best F1 on this test (336 h) depends on how we built the legitimate repeats.
+
 ## Real data: UCI Online Retail (sales data)
 - Cleaned to 18,536 invoices and 4,339 customers (cancellations, missing customer IDs and quantities ≤ 0 removed).
 - Quality checks passed: 0 missing values, 0 duplicate invoice IDs, 4 zero or negative amounts (kept), dates within range.
 - Pipeline flags **337 invoices**: 184 high priority, 153 medium priority.
-- Of the 337, **65 are strong** (identical basket within 24 hours) and **272 are weak**.
+- Of the 337, **106 are strong** (identical basket within 336 hours) and **231 are weak**. With the earlier 24-hour window, 65 were strong.
 
-**Amount tolerance sensitivity (same data):**
+**Amount tolerance sensitivity (same data, 336-hour strong window):**
 
 | Amount tolerance | Flagged | Strong | Weak |
 |---|---|---|---|
-| Absolute ±1.0 (default) | 337 | 65 | 272 |
-| Relative 0.5% | 356 | 65 | 291 |
-| Relative 1% | 533 | 65 | 468 |
-| Relative 2% | 812 | 65 | 747 |
-| Relative 5% | 1,660 | 65 | 1,595 |
+| Absolute ±1.0 (default) | 337 | 106 | 231 |
+| Relative 0.5% | 356 | 106 | 250 |
+| Relative 1% | 533 | 106 | 427 |
+| Relative 2% | 812 | 106 | 706 |
+| Relative 5% | 1,660 | 108 | 1,552 |
 
-The strong tier does not change. The weak tier grows quickly with a looser tolerance. The absolute ±1.0 stays as the default, because there are no labels to show that a looser tolerance is more accurate.
+The strong tier barely changes with tolerance (106 to 108). The weak tier grows quickly with a looser tolerance. The absolute ±1.0 stays as the default, because there are no labels to show that a looser tolerance is more accurate.
 
-**Recall test with planted duplicates:** copies of real invoices with known answers, built in memory and not saved. Each cell shows flagged / strong for the planted copies.
+**Recall test with planted duplicates:** copies of real invoices with known answers, built in memory and not saved. Each cell shows flagged / strong for the planted copies, with the 336-hour strong window.
 
 | Planted duplicate type | At ±1.0 | At 5% |
 |---|---|---|
 | Resent the same day (+2 hours), same amount and basket | 60 / 60 | 60 / 60 |
 | Amount +0.50, +1 day, same basket | 60 / 60 | 60 / 60 |
-| Resent 5–15 days later, same amount and basket | 60 / 0 | 60 / 0 |
-| Amount +5%, +3 days | 3 / 0 | 60 / 0 |
+| Resent 5–15 days later, same amount and basket | 60 / 56 | 60 / 56 |
+| Amount +5%, +3 days | 3 / 1 | 60 / 60 |
 | Resent 40 days later (outside 21-day window) | 1 / 0 (coincidence) | 5 / 0 (coincidence) |
 
 The ±1.0 tolerance misses amount differences above about 20 (3 of 60 planted 5% differences were found). A 5% tolerance finds them, but flags 1,660 invoices. The default stays at ±1.0.
 
-**Exploratory review (notebook, not part of the pipeline):**
+**Exploratory review (notebook, not part of the pipeline, earlier 24-hour run):**
 - Random sample of 20 flagged invoices: 24 partner pairs. 12 pairs have identical products and quantities, and 5 of those are within 2 hours.
-- Strong tier: 65 invoices. 20 of them belong to one customer, who has 34 invoices and only 3 distinct baskets. The other 45 belong to 20 customers.
-- Sensitivity to the time window: 47 (1 h), 62 (6 h), 65 (24 h), 74 (48 h), 86 (7 days). There is no clear break at 24 hours.
+- Strong tier at 24 hours: 65 invoices. 20 of them belong to one customer, who has 34 invoices and only 3 distinct baskets. The other 45 belong to 20 customers. This was not re-checked at 336 hours.
+- Strong-tier size by window: 47 (1 h), 62 (6 h), 65 (24 h), 74 (48 h), 86 (7 days), 106 (14 days). There is no clear break at any of these windows, so the window is a choice, not a finding.
 - Cancellation signal (small sample): same customer and same basket within 1 hour, 25% were later cancelled (7 of 28), compared with 2.4% for pairs 30–60 days apart and 0.9% for random pairs.
 
 ## Limits
 - UCI Online Retail is sales data, not supplier invoices. "Duplicate" here means similar orders close in time.
-- There are no labels, so precision on real data cannot be measured.
-- The 21-day window, the 24-hour cutoff and the ±1.0 tolerance were chosen on the same data (risk of overfitting).
+- There are no labels on real data, so precision on real data cannot be measured.
+- The 21-day window, the 336-hour strong window and the ±1.0 tolerance were chosen on the same data (risk of overfitting). The 336-hour value replaced 24 hours after the labelled synthetic test, so it reflects our own test design.
+- The labelled synthetic test was built by us. Its false-alarm numbers only show what happens when legitimate repeats fall 7–20 days apart. Real repeat patterns are unknown.
+- Windows below 7 days show no false alarms in the synthetic test by design, so this test cannot choose among them.
 - The weak tier depends strongly on the tolerance (337 to 1,660 flagged across the checks).
 - The planted-duplicate test measures recall only for the types we planted. It says nothing about false alarms on real data.
-- The strong tier is concentrated: 20 of its 65 invoices come from one customer.
+- The strong tier is concentrated: at 24 hours, 20 of its 65 invoices came from one customer. This was not re-checked at 336 hours.
 - Repeat orders are normal in sales data. A quick cancellation may be a correction, not fraud.
 - Samples are small (20 invoices; 28 pairs for the cancellation signal).
 - The invoice-number similarity check is noisy (3,600+ close pairs) and is not reliable yet.
 
 ## Next steps
 1. Test on real anonymized supplier invoices. Ask an accountant to label a sample of flagged invoices (duplicate or not), which gives the first real precision.
-2. Choose the time window from real payment delays.
+2. Choose the time window from real payment delays. The labelled synthetic test shows the window is a trade-off; real labels should decide it.
 3. Check the high-volume customer pattern before drawing conclusions.
 
 ## Important
