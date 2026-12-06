@@ -6,7 +6,7 @@ def find_duplicates(df, date_window_days=21, amount_tolerance=1.0, high_priority
     """يرجع الداتا مع ثلاثة أعمدة:
     duplicate_flag: True إذا عندها تكرار محتمل
     priority: عالية (تكرار في 7 أيام)، متوسطة (من 8 لـ21 يوم)، أو فارغ
-    tier: قوية (نفس السلة + فرق أقل من 24 ساعة)، ضعيفة (المبلغ والتاريخ فقط)، أو فارغ
+    tier: قوية (نفس السلة + فرق 336 ساعة أو أقل)، ضعيفة (المبلغ والتاريخ فقط)، أو فارغ
 
     amount_tolerance: فرق مطلق بالدراهم (مثلاً 1.0)، يُستعمل إذا amount_tolerance_pct ماكانش
     amount_tolerance_pct: فرق نسبي (مثلاً 0.01 يعني 1%)، إذا كتحدد كيتجاوز amount_tolerance
@@ -44,7 +44,7 @@ def find_duplicates(df, date_window_days=21, amount_tolerance=1.0, high_priority
     high = pairs[pairs["gap_days"] <= high_priority_days]
     high_ids = set(high["invoice_id"]) | set(high["invoice_id_other"])
 
-    # الطبقة القوية: نفس السلة (نفس السلع والكميات) فرق 336 ساعة (14 يوم) أو أقل.
+    # الطبقة القوية: نفس السلة (نفس السلع والكميات) فرق 336 + ساعة (14 يوم) أو أقل.
     
     if "basket" in pairs.columns:
         same_basket = pairs["basket"] == pairs["basket_other"]
