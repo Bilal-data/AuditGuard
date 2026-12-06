@@ -44,12 +44,13 @@ def find_duplicates(df, date_window_days=21, amount_tolerance=1.0, high_priority
     high = pairs[pairs["gap_days"] <= high_priority_days]
     high_ids = set(high["invoice_id"]) | set(high["invoice_id_other"])
 
-    # الطبقة القوية: نفس السلة (نفس السلع والكميات) + فرق أقل من 24 ساعة
+    # الطبقة القوية: نفس السلة (نفس السلع والكميات) فرق 336 ساعة (14 يوم) أو أقل.
+    
     if "basket" in pairs.columns:
         same_basket = pairs["basket"] == pairs["basket_other"]
     else:
         same_basket = pd.Series(False, index=pairs.index)
-    strong = pairs[same_basket & (pairs["gap_hours"] <= 24)]
+    strong = pairs[same_basket & (pairs["gap_hours"] <= 336)]
     strong_ids = set(strong["invoice_id"]) | set(strong["invoice_id_other"])
 
     df["duplicate_flag"] = df["invoice_id"].isin(all_ids)
