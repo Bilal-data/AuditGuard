@@ -3,6 +3,13 @@
 AuditGuard is a learning project that flags possible duplicate invoices using rules in Python (pandas).
 It flags **candidates for human review**. It does not confirm duplicates or fraud.
 
+## At a glance
+- **Question:** which supplier invoices look like duplicates and deserve a human check?
+- **Method:** rules in pandas: same supplier, similar amount, dates close together. A strong tier marks identical item baskets within 14 days.
+- **Headline result (synthetic data built by us):** the full pipeline flags 411-412 of 480 known duplicates, with 140-172 false alarms (precision 0.705-0.746, three runs).
+- **Main caveat:** there are no labelled real supplier invoices, so accuracy on real data is unknown, and the thresholds were chosen on the same data.
+- **Reproduce:** see [Reproduce the labelled tests](#reproduce-the-labelled-tests).
+
 ## Status
 - ✅ Rule-based candidate detection (same supplier, amount within tolerance, date within window)
 - ✅ Priority levels (high: gap of 7 days or less; medium: gap of up to 21 days)
@@ -10,6 +17,7 @@ It flags **candidates for human review**. It does not confirm duplicates or frau
 - ✅ Tested on synthetic data (5 random seeds)
 - ✅ Labelled synthetic experiment (2,300 invoices, 480 known duplicates): recall, false alarms and window sweep
 - ✅ Second labelled test (legitimate repeats 2–30 days) and a repeat with a new random seed
+- ✅ Generator for the labelled tests is in the repo (`src/generate_labelled_data.py`)
 - ✅ Run on real sales data (UCI Online Retail): cleaning, quality checks, tier labels
 - ✅ Sensitivity checks on real data (amount tolerance and strong-tier window)
 - ✅ Recall test with planted duplicates on real invoices (answers known by construction)
@@ -78,6 +86,26 @@ What this shows:
 - It is not an independent test. The generator, the duplicate gaps and the legitimate repeats are still our own design.
 - When legitimate repeats can start at 2 days, false alarms appear from 72 hours, not only after 168 hours.
 - Larger windows were tested on the new seed only: 360 h gives 410 found / 60 false alarms / F1 0.86, 480 h gives 410 / 84 / 0.84, and 720 h gives 410 / 124 / 0.81. Nothing new is found after 360 h, because our latest planted duplicates are 15 days (361 h) apart. The peak at 360 h follows how we built the data, not real behaviour, so the strong window stays at 336 h (14 days).
+
+### Reproduce the labelled tests
+The generator is `src/generate_labelled_data.py`. It makes synthetic data only; do not commit the CSV it can write. In Google Colab:
+
+```python
+!wget -q https://raw.githubusercontent.com/Bilal-data/AuditGuard/main/src/generate_labelled_data.py
+!wget -q https://raw.githubusercontent.com/Bilal-data/AuditGuard/main/src/duplicates.py
+import duplicates
+from generate_labelled_data import make_labelled_invoices
+
+fake = make_labelled_invoices(seed=123)  # test 2, new seed
+res = duplicates.find_duplicates(fake, date_window_days=21, amount_tolerance=1.0)
+found = int((res["duplicate_flag"] & res["is_duplicate"]).sum())
+false_alarms = int((res["duplicate_flag"] & ~res["is_duplicate"]).sum())
+print(found, false_alarms)  # expected: 412 154
+```
+
+Other runs (full pipeline, found / false alarms):
+- Test 1: `make_labelled_invoices(seed=7, legit_gap_hours=(168, 481))` gives 411 / 172.
+- Test 2: `make_labelled_invoices(seed=7)` gives 411 / 140.
 
 ## Real data: UCI Online Retail (sales data)
 - Cleaned to 18,536 invoices and 4,339 customers (cancellations, missing customer IDs and quantities ≤ 0 removed).
