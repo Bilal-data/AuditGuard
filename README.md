@@ -77,7 +77,7 @@ What this shows:
 - The results are similar on a new random draw, so they are not a fluke of one draw.
 - It is not an independent test. The generator, the duplicate gaps and the legitimate repeats are still our own design.
 - When legitimate repeats can start at 2 days, false alarms appear from 72 hours, not only after 168 hours.
-- F1 was still rising at 336 hours, which is the largest window we tested. A larger window might score higher on this synthetic data. We did not test it. Our latest planted duplicates are 15 days (361 h) apart, so this follows how we built the data, not real behaviour.
+- Larger windows were tested on the new seed only: 360 h gives 410 found / 60 false alarms / F1 0.86, 480 h gives 410 / 84 / 0.84, and 720 h gives 410 / 124 / 0.81. Nothing new is found after 360 h, because our latest planted duplicates are 15 days (361 h) apart. The peak at 360 h follows how we built the data, not real behaviour, so the strong window stays at 336 h (14 days).
 
 ## Real data: UCI Online Retail (sales data)
 - Cleaned to 18,536 invoices and 4,339 customers (cancellations, missing customer IDs and quantities ≤ 0 removed).
@@ -122,7 +122,7 @@ The ±1.0 tolerance misses amount differences above about 20 (3 of 60 planted 5%
 - The labelled synthetic test was built by us. Its false-alarm numbers only show what happens when legitimate repeats fall 7–20 days apart (test 1) or 2–30 days apart (test 2). Real repeat patterns are unknown.
 - Windows below 7 days show no false alarms in the synthetic test by design, so this test cannot choose among them.
 - The new-seed run is a re-draw from the same generator, not independent data. It shows the results are not a fluke of one draw, not that the design matches real invoices.
-- The window sweep stopped at 336 hours and F1 was still rising there, so the best window is unknown. Larger windows were not tested.
+- Windows above 336 hours were tested on one seed only (123). The F1 peak at 360 h matches the longest duplicate gap we planted (361 h), so the best window on real invoices is unknown.
 - In our search we found no public labelled benchmark for duplicate invoices and no published precision or recall on real invoices, so these numbers cannot be compared with published results.
 - The weak tier depends strongly on the tolerance (337 to 1,660 flagged across the checks).
 - The planted-duplicate test measures recall only for the types we planted. It says nothing about false alarms on real data.
@@ -135,7 +135,7 @@ The ±1.0 tolerance misses amount differences above about 20 (3 of 60 planted 5%
 1. Test on real anonymized supplier invoices. Ask an accountant to label a sample of flagged invoices (duplicate or not), which gives the first real precision. Rough sample sizes for a 95% interval in the worst case: about 100 labelled flags for ±10 points of precision, about 385 for ±5 points. Estimating recall needs far more, because duplicates are rare among unflagged invoices (at a 1% rate, a sample of 385 unflagged invoices contains about 4 duplicates).
 2. Choose the time window from real payment delays. The labelled synthetic test shows the window is a trade-off; real labels should decide it.
 3. Check the high-volume customer pattern before drawing conclusions.
-4. Test windows larger than 336 hours, and a test with a different design (other gap ranges), kept unseen until the window is final.
+4. Test a different generator design (other gap ranges), kept unseen until the window is final.
 
 ## Important
 Flagged invoices are candidates for human review, not confirmed duplicates. Human verification is required before any payment decision.
